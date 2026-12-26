@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getAdminOverview } from "@/lib/admin";
 import { getRiskLevel } from "@/lib/consultation";
 import { DeleteHistoryButton } from "@/app/admin/delete-history-button";
+import { ConsultationCalculation } from "@/components/consultation-calculation";
 
 function formatAdminDate(date: Date) {
   return date.toLocaleString("id-ID", {
@@ -68,8 +69,8 @@ async function AdminDashboard() {
         </p>
         <h1>Ringkasan konsultasi pengguna.</h1>
         <p className="account-lead">
-          Kelola riwayat skrining yang tercatat. Rincian jawaban gejala pribadi
-          tidak ditampilkan di dashboard ini.
+          Tinjau hasil dan rincian perhitungan CF dari setiap sesi konsultasi
+          pengguna.
         </p>
       </section>
 
@@ -96,7 +97,7 @@ async function AdminDashboard() {
         </div>
 
       {overview.users.length === 0 ? (
-          <div className="history-empty">
+        <div className="history-empty">
           <h3>Belum ada pengguna</h3>
           <p>Akun pengguna yang terdaftar akan muncul di sini.</p>
           </div>
@@ -115,13 +116,19 @@ async function AdminDashboard() {
                   <div className="admin-user-summary-meta">
                     <span>{account.history.length} sesi</span>
                     {latestConsultation ? (
-                      <time dateTime={latestConsultation.completedAt.toISOString()}>
-                        Terakhir: {formatAdminDate(latestConsultation.completedAt)}
+                      <time
+                        dateTime={latestConsultation.completedAt.toISOString()}
+                      >
+                        Terakhir:{" "}
+                        {formatAdminDate(latestConsultation.completedAt)}
                       </time>
                     ) : (
                       <span>Belum ada riwayat</span>
                     )}
-                    <span aria-hidden="true" className="admin-user-chevron">
+                    <span
+                      aria-hidden="true"
+                      className="admin-user-chevron"
+                    >
                       ⌄
                     </span>
                     </div>
@@ -179,6 +186,14 @@ async function AdminDashboard() {
                                   %
                                 </strong>
                               </div>
+                            ))}
+                          </div>
+                          <div className="history-calculations">
+                            {entry.results.map((result) => (
+                              <ConsultationCalculation
+                                key={result.code}
+                                result={result}
+                              />
                             ))}
                           </div>
                           <div className="admin-history-footer">

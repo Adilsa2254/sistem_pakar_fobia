@@ -1,5 +1,10 @@
 import "server-only";
-import type { ConsultationResult, HypothesisCode } from "@/lib/consultation";
+import {
+  calculateResults,
+  isValidConsultationAnswers,
+  type ConsultationResult,
+  type HypothesisCode,
+} from "@/lib/consultation";
 import { getPool } from "@/lib/db";
 
 type AdminHistoryRow = {
@@ -7,6 +12,7 @@ type AdminHistoryRow = {
   user_id: string;
   username: string;
   completed_at: Date;
+  answers: unknown;
   f01_percentage: string;
   f02_percentage: string;
   f03_percentage: string;
@@ -35,6 +41,35 @@ const hypothesisNames: Record<HypothesisCode, string> = {
   F03: "Agorafobia",
 };
 
+function getHistoryResults(row: AdminHistoryRow): ConsultationResult[] {
+  if (isValidConsultationAnswers(row.answers)) {
+    return calculateResults(row.answers);
+  }
+
+  const results: ConsultationResult[] = [
+    {
+      code: "F01",
+      name: hypothesisNames.F01,
+      percentage: Number(row.f01_percentage),
+      contributions: [],
+    },
+    {
+      code: "F02",
+      name: hypothesisNames.F02,
+      percentage: Number(row.f02_percentage),
+      contributions: [],
+    },
+    {
+      code: "F03",
+      name: hypothesisNames.F03,
+      percentage: Number(row.f03_percentage),
+      contributions: [],
+    },
+  ];
+
+  return results.sort((a, b) => b.percentage - a.percentage);
+}
+
 export async function getAdminOverview() {
   const pool = getPool();
   const [users, consultations, history] = await Promise.all([
@@ -52,6 +87,7 @@ export async function getAdminOverview() {
     ),
     pool.query<AdminHistoryRow>(
       `SELECT c.id, c.user_id, u.username, c.completed_at,
+              c.answers,
               c.f01_percentage, c.f02_percentage, c.f03_percentage
        FROM app_consultations AS c
        JOIN app_users AS u ON u.id = c.user_id
@@ -74,32 +110,10 @@ export async function getAdminOverview() {
       continue;
     }
 
-    const results: ConsultationResult[] = [
-      {
-        code: "F01",
-        name: hypothesisNames.F01,
-        percentage: Number(row.f01_percentage),
-        contributions: [],
-      },
-      {
-        code: "F02",
-        name: hypothesisNames.F02,
-        percentage: Number(row.f02_percentage),
-        contributions: [],
-      },
-      {
-        code: "F03",
-        name: hypothesisNames.F03,
-        percentage: Number(row.f03_percentage),
-        contributions: [],
-      },
-    ];
-    results.sort((a, b) => b.percentage - a.percentage);
-
     user.history.push({
       id: row.id,
       completedAt: row.completed_at,
-      results,
+      results: getHistoryResults(row),
     });
   }
 
