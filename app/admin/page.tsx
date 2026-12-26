@@ -6,6 +6,17 @@ import { getAdminOverview } from "@/lib/admin";
 import { getRiskLevel } from "@/lib/consultation";
 import { DeleteHistoryButton } from "@/app/admin/delete-history-button";
 
+function formatAdminDate(date: Date) {
+  return date.toLocaleString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  });
+}
+
 export default function AdminPage() {
   return (
     <main className="account-page">
@@ -77,78 +88,112 @@ async function AdminDashboard() {
         <div className="history-heading">
           <div>
             <p className="profile-kicker">AKTIVITAS PENGGUNA</p>
-            <h2 id="admin-history-title">Riwayat konsultasi</h2>
+            <h2 id="admin-history-title">Pengguna dan riwayat</h2>
           </div>
           <span className="history-count">
-            {overview.history.length} sesi
+            {overview.consultationCount} sesi
           </span>
         </div>
 
-        {overview.history.length === 0 ? (
+      {overview.users.length === 0 ? (
           <div className="history-empty">
-            <h3>Belum ada konsultasi</h3>
-            <p>Riwayat yang selesai akan muncul di sini.</p>
+          <h3>Belum ada pengguna</h3>
+          <p>Akun pengguna yang terdaftar akan muncul di sini.</p>
           </div>
         ) : (
-          <div className="admin-history-list">
-            {overview.history.map((entry) => {
-              const leadingResult = entry.results[0];
+        <div className="admin-user-list">
+          {overview.users.map((account) => {
+            const latestConsultation = account.history[0];
 
               return (
-                <article className="admin-history-card" key={entry.id}>
-                  <div className="admin-history-meta">
-                    <div>
-                      <span className="profile-kicker">PENGGUNA</span>
-                      <h3>{entry.username}</h3>
+              <details className="admin-user-dropdown" key={account.id}>
+                <summary className="admin-user-summary">
+                  <div className="admin-user-identity">
+                    <span className="profile-kicker">PENGGUNA</span>
+                    <strong>{account.username}</strong>
                     </div>
-                    <time dateTime={entry.completedAt.toISOString()}>
-                      {entry.completedAt.toLocaleString("id-ID", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        timeZone: "Asia/Jakarta",
-                      })}
-                    </time>
-                  </div>
-                  <div className="admin-result-summary">
-                    <div>
-                      <span className="result-code">{leadingResult.code}</span>
-                      <p>Nilai tertinggi</p>
-                      <strong>{leadingResult.name}</strong>
+                  <div className="admin-user-summary-meta">
+                    <span>{account.history.length} sesi</span>
+                    {latestConsultation ? (
+                      <time dateTime={latestConsultation.completedAt.toISOString()}>
+                        Terakhir: {formatAdminDate(latestConsultation.completedAt)}
+                      </time>
+                    ) : (
+                      <span>Belum ada riwayat</span>
+                    )}
+                    <span aria-hidden="true" className="admin-user-chevron">
+                      ⌄
+                    </span>
                     </div>
-                    <div className="admin-result-value">
-                      <strong>
-                        {leadingResult.percentage.toLocaleString("id-ID", {
-                          maximumFractionDigits: 2,
-                        })}
-                        %
-                      </strong>
-                      <span>{getRiskLevel(leadingResult.percentage)}</span>
-                    </div>
-                  </div>
-                  <div className="admin-score-list">
-                    {entry.results.map((result) => (
-                      <div key={result.code}>
-                        <span>{result.name}</span>
-                        <strong>
-                          {result.percentage.toLocaleString("id-ID", {
-                            maximumFractionDigits: 2,
-                          })}
-                          %
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="admin-history-footer">
-                    <p>Skrining awal, bukan diagnosis.</p>
-                    <DeleteHistoryButton
-                      id={entry.id}
-                      username={entry.username}
-                    />
-                  </div>
-                </article>
+                </summary>
+                <div className="admin-user-history">
+                  {account.history.length === 0 ? (
+                    <p className="admin-user-empty">
+                      Pengguna ini belum menyelesaikan konsultasi.
+                    </p>
+                  ) : (
+                    account.history.map((entry) => {
+                      const leadingResult = entry.results[0];
+
+                      return (
+                        <article className="admin-history-card" key={entry.id}>
+                          <div className="admin-history-meta">
+                            <div>
+                              <span className="profile-kicker">
+                                HASIL SKRINING
+                              </span>
+                            </div>
+                            <time dateTime={entry.completedAt.toISOString()}>
+                              {formatAdminDate(entry.completedAt)}
+                            </time>
+                          </div>
+                          <div className="admin-result-summary">
+                            <div>
+                              <span className="result-code">
+                                {leadingResult.code}
+                              </span>
+                              <p>Nilai tertinggi</p>
+                              <strong>{leadingResult.name}</strong>
+                            </div>
+                            <div className="admin-result-value">
+                              <strong>
+                                {leadingResult.percentage.toLocaleString(
+                                  "id-ID",
+                                  { maximumFractionDigits: 2 },
+                                )}
+                                %
+                              </strong>
+                              <span>
+                                {getRiskLevel(leadingResult.percentage)}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="admin-score-list">
+                            {entry.results.map((result) => (
+                              <div key={result.code}>
+                                <span>{result.name}</span>
+                                <strong>
+                                  {result.percentage.toLocaleString("id-ID", {
+                                    maximumFractionDigits: 2,
+                                  })}
+                                  %
+                                </strong>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="admin-history-footer">
+                            <p>Skrining awal, bukan diagnosis.</p>
+                            <DeleteHistoryButton
+                              id={entry.id}
+                              username={account.username}
+                            />
+                          </div>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </details>
               );
             })}
           </div>

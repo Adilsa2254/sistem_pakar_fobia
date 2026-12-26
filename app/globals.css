@@ -2514,9 +2514,101 @@ a:focus-visible {
   background: #f2f6ff;
 }
 
-.admin-history-list {
+.admin-user-list {
   display: grid;
   gap: 12px;
+}
+
+.admin-user-dropdown {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-user-dropdown[open] {
+  border-color: #cbdcff;
+  box-shadow: 0 12px 32px rgb(31 91 214 / 7%);
+}
+
+.admin-user-summary {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-user-summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-user-summary:focus-visible {
+  outline: 3px solid rgb(47 108 246 / 35%);
+  outline-offset: -3px;
+}
+
+.admin-user-identity {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-user-identity strong {
+  color: var(--foreground);
+  font-size: 16px;
+}
+
+.admin-user-summary-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.admin-user-summary-meta > span:first-child {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--foreground);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-user-summary-meta time {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-user-chevron {
+  color: #2f6cf6;
+  font-size: 20px;
+  transition: transform 160ms ease;
+}
+
+.admin-user-dropdown[open] .admin-user-chevron {
+  transform: rotate(180deg);
+}
+
+.admin-user-history {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+
+.admin-user-empty {
+  margin: 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .admin-history-card {
@@ -2720,6 +2812,28 @@ a:focus-visible {
   .admin-history-meta time {
     max-width: 45%;
     line-height: 1.5;
+  }
+
+  .admin-user-summary {
+    min-height: 76px;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px;
+  }
+
+  .admin-user-summary-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 10px;
+  }
+
+  .admin-user-summary-meta time {
+    width: 100%;
+    order: 1;
+  }
+
+  .admin-user-history {
+    padding: 0 15px 15px;
   }
 
   .admin-history-footer {
