@@ -1,131 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-
-type HypothesisCode = "F01" | "F02" | "F03";
-
-type Symptom = {
-  code: string;
-  prompt: string;
-  weights: Partial<Record<HypothesisCode, number>>;
-};
-
-const symptoms: Symptom[] = [
-  {
-    code: "G01",
-    prompt:
-      "Merasakan ketakutan yang kuat dan langsung muncul saat melihat atau menghadapi objek atau situasi tertentu (hewan, ketinggian, darah, ataupun suntikan).",
-    weights: { F01: 0.8 },
-  },
-  {
-    code: "G02",
-    prompt: "Rasa takut hampir selalu muncul setiap kali bertemu objek atau situasi yang sama.",
-    weights: { F01: 0.8 },
-  },
-  {
-    code: "G03",
-    prompt: "Rasa takut jauh lebih besar daripada bahaya sebenarnya dan disadari tidak masuk akal.",
-    weights: { F01: 0.8 },
-  },
-  {
-    code: "G04",
-    prompt: "Menghindari objek atau situasi yang ditakuti, atau menghadapinya dengan ketakutan yang hebat.",
-    weights: { F01: 0.6 },
-  },
-  {
-    code: "G05",
-    prompt:
-      "Merasa cemas atau takut pada situasi sosial yang memungkinkan diamati atau dinilai orang lain (berbicara di depan umum, bertemu orang baru, makan di depan orang lain).",
-    weights: { F02: 0.8 },
-  },
-  {
-    code: "G06",
-    prompt: "Takut dipermalukan, ditolak, atau dinilai negatif oleh orang lain.",
-    weights: { F02: 0.8 },
-  },
-  {
-    code: "G07",
-    prompt: "Takut menunjukkan tanda kecemasan (wajah memerah, gemetar, suara bergetar) yang dapat dinilai buruk oleh orang lain.",
-    weights: { F02: 0.6 },
-  },
-  {
-    code: "G08",
-    prompt: "Menghindari situasi sosial, atau menjalaninya dengan kecemasan yang hebat.",
-    weights: { F02: 0.6 },
-  },
-  {
-    code: "G09",
-    prompt:
-      "Merasa takut berada di tempat atau situasi yang sulit ditinggalkan (transportasi umum, ruang terbuka, tempat tertutup, antrean, atau keramaian).",
-    weights: { F03: 0.8 },
-  },
-  {
-    code: "G10",
-    prompt: "Merasa takut berada di luar rumah sendirian.",
-    weights: { F03: 0.8 },
-  },
-  {
-    code: "G11",
-    prompt: "Khawatir tidak dapat melarikan diri atau tidak mendapat bantuan jika mengalami panik atau gejala yang membuat tidak berdaya.",
-    weights: { F03: 0.6 },
-  },
-  {
-    code: "G12",
-    prompt: "Menghindari tempat atau situasi tersebut, atau memerlukan pendamping untuk menghadapinya.",
-    weights: { F03: 0.6 },
-  },
-  {
-    code: "G13",
-    prompt: "Merasakan jantung berdebar, berkeringat, atau gemetar saat terpicu.",
-    weights: { F01: 0.4, F02: 0.4, F03: 0.4 },
-  },
-  {
-    code: "G14",
-    prompt: "Merasa cemas hingga panik saat pemicu hadir, dan kecemasan mereda apabila pemicu dihindari.",
-    weights: { F01: 0.4, F02: 0.4, F03: 0.4 },
-  },
-  {
-    code: "G15",
-    prompt: "Ketakutan terus-menerus dan mengganggu aktivitas sehari-hari (sekolah, pekerjaan, atau hubungan sosial).",
-    weights: { F01: 0.2, F02: 0.2, F03: 0.4 },
-  },
-];
-
-const answerOptions = [
-  { label: "Tidak tahu", value: 0 },
-  { label: "Tidak yakin", value: 0.2 },
-  { label: "Sedikit yakin", value: 0.4 },
-  { label: "Cukup yakin", value: 0.6 },
-  { label: "Yakin", value: 0.8 },
-  { label: "Sangat yakin", value: 1 },
-];
-
-const hypotheses: { code: HypothesisCode; name: string }[] = [
-  { code: "F01", name: "Fobia spesifik" },
-  { code: "F02", name: "Fobia sosial" },
-  { code: "F03", name: "Agorafobia" },
-];
-
-function calculateResults(answers: (number | null)[]) {
-  return hypotheses
-    .map((hypothesis) => {
-      const combined = symptoms.reduce((current, symptom, index) => {
-        const expertWeight = symptom.weights[hypothesis.code];
-        const userWeight = answers[index];
-
-        if (expertWeight === undefined || userWeight === null || userWeight === undefined) {
-          return current;
-        }
-
-        const symptomCertainty = expertWeight * userWeight;
-        return current + symptomCertainty * (1 - current);
-      }, 0);
-
-      return { ...hypothesis, percentage: combined * 100 };
-    })
-    .sort((a, b) => b.percentage - a.percentage);
-}
+import { useState, useTransition } from "react";
+import { saveConsultation } from "@/app/konsultasi/actions";
+import {
+  answerOptions,
+  calculateResults,
+  getRiskLevel,
+  symptoms,
+} from "@/lib/consultation";
+import { ConsultationCalculation } from "@/components/consultation-calculation";
 
 function formatPercentage(value: number) {
   return `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
@@ -134,6 +18,9 @@ function formatPercentage(value: number) {
 export default function ConsultationPage() {
   const [started, setStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [consentGiven, setConsentGiven] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     Array(symptoms.length).fill(null),
   );
@@ -155,7 +42,35 @@ export default function ConsultationPage() {
   function restartConsultation() {
     setAnswers(Array(symptoms.length).fill(null));
     setCurrentQuestion(0);
+    setConsentGiven(false);
+    setSaveError(null);
     setStarted(false);
+  }
+
+  function advanceQuestion() {
+    if (currentQuestion < symptoms.length - 1) {
+      setCurrentQuestion((question) => question + 1);
+      return;
+    }
+
+    if (answers.some((answer) => answer === null)) {
+      return;
+    }
+
+    const completedAnswers = answers.filter(
+      (answer): answer is number => answer !== null,
+    );
+    setSaveError(null);
+    startTransition(async () => {
+      try {
+        await saveConsultation(completedAnswers);
+        setCurrentQuestion(symptoms.length);
+      } catch {
+        setSaveError(
+          "Hasil belum tersimpan. Periksa koneksi lalu coba lihat hasil lagi.",
+        );
+      }
+    });
   }
 
   return (
@@ -194,11 +109,25 @@ export default function ConsultationPage() {
               <p>
                 Sesi ini adalah skrining awal berbasis sistem pakar, bukan
                 konsultasi langsung dengan tenaga profesional atau diagnosis.
-                Jawabanmu hanya digunakan selama sesi ini dan tidak disimpan.
+                Jawaban dan hasil disimpan di profil agar perhitungan dapat
+                ditinjau kembali. Dashboard admin hanya menampilkan ringkasan
+                hasil.
               </p>
             </div>
+            <label className="consult-consent">
+              <input
+                checked={consentGiven}
+                onChange={(event) => setConsentGiven(event.target.checked)}
+                type="checkbox"
+              />
+              <span>
+                Saya memahami jawaban dan hasil konsultasi akan disimpan di
+                profil saya.
+              </span>
+            </label>
             <button
               className="button button-primary consult-action"
+              disabled={!consentGiven}
               onClick={() => setStarted(true)}
               type="button"
             >
@@ -236,6 +165,9 @@ export default function ConsultationPage() {
                     <div>
                       <span className="result-code">{result.code}</span>
                       <h2>{result.name}</h2>
+                      <p className="result-risk">
+                        {getRiskLevel(result.percentage)}
+                      </p>
                     </div>
                     <strong>{formatPercentage(result.percentage)}</strong>
                   </div>
@@ -249,6 +181,7 @@ export default function ConsultationPage() {
                   >
                     <span style={{ width: `${Math.min(result.percentage, 100)}%` }} />
                   </div>
+                  <ConsultationCalculation result={result} />
                 </article>
               ))}
             </div>
@@ -263,6 +196,9 @@ export default function ConsultationPage() {
                 kesehatan mental.
               </p>
             </div>
+            <p className="consult-saved-note">
+              Hasil ini sudah tersimpan di riwayat konsultasi profilmu.
+            </p>
 
             <div className="consult-actions">
               <button
@@ -339,16 +275,23 @@ export default function ConsultationPage() {
               </button>
               <button
                 className="button button-primary"
-                disabled={selectedAnswer === null}
-                onClick={() => setCurrentQuestion((question) => question + 1)}
+                disabled={selectedAnswer === null || isPending}
+                onClick={advanceQuestion}
                 type="button"
               >
-                {currentQuestion === symptoms.length - 1
-                  ? "Lihat hasil"
-                  : "Pertanyaan berikutnya"}
+                {isPending
+                  ? "Menyimpan hasil..."
+                  : currentQuestion === symptoms.length - 1
+                    ? "Lihat hasil"
+                    : "Pertanyaan berikutnya"}
                 <span aria-hidden="true">→</span>
               </button>
             </div>
+            {saveError && (
+              <p aria-live="polite" className="account-error" role="alert">
+                {saveError}
+              </p>
+            )}
           </section>
         )}
 

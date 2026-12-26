@@ -111,10 +111,15 @@ export default function Home() {
             <a href="#cara-kerja">Cara kerja</a>
           </div>
 
-          <Link className="button button-small button-outline" href="/konsultasi">
-            Konsultasi
-            <ArrowIcon />
-          </Link>
+          <div className="nav-actions">
+            <Link className="button button-small button-outline" href="/profil">
+              Profil
+            </Link>
+            <Link className="button button-small button-outline" href="/konsultasi">
+              Konsultasi
+              <ArrowIcon />
+            </Link>
+          </div>
         </nav>
       </header>
 
